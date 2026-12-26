@@ -204,11 +204,13 @@ input.txt:focus{border-color:#6d5cff}
       <div class="stat"><div class="label">Mint Cost</div>
         <div class="v" id="ev-cost">—</div></div>
       <div class="stat"><div class="label">Instant Sell</div>
-        <div class="v" id="ev-sell">—</div></div>
+        <div class="v" id="ev-sell">—</div>
+        <div class="mini" id="ev-fee">Fee —</div></div>
       <div class="stat"><div class="label">Reward / Wallet</div>
         <div class="v pos" id="ev-reward">—</div></div>
       <div class="stat"><div class="label">Est. Net Profit</div>
-        <div class="v" id="ev-net">—</div></div>
+        <div class="v" id="ev-net">—</div>
+        <div class="mini">After swap + gas</div></div>
     </div>
     <div class="mini" style="display:flex;justify-content:space-between">
       <span>Total minted</span><b id="ev-minted">—</b>
@@ -321,7 +323,7 @@ input.txt:focus{border-color:#6d5cff}
     <div style="height:12px"></div>
     <button class="btn" id="btn-auth">Login করো</button>
     <p id="auth-error" style="color:var(--red);font-size:13px;min-height:18px;margin:8px 0 0"></p>
-    <p style="color:var(--muted);font-size:11px;margin:2px 0 0">v2026-12-26d</p>
+    <p style="color:var(--muted);font-size:11px;margin:2px 0 0">v2026-12-26e</p>
     <div style="height:10px"></div>
     <button class="btn ghost" id="btn-retry" style="display:none">↻ আবার চেষ্টা করো</button>
   </div>
@@ -663,6 +665,8 @@ function render(){
       ' BNB <small>≈ ' + money(offer.mint_cost10_bnb * bnb) + "</small>";
     $("ev-sell").innerHTML = Number(offer.est_sell10_bnb || 0).toFixed(5) +
       ' BNB <small>≈ ' + money(offer.est_sell10_bnb * bnb) + "</small>";
+    $("ev-fee").textContent = "Fee ~" + money(offer.fee_usdt) +
+      " (swap+gas, সাবধানী হিসাব)";
     $("ev-reward").textContent = "+" + money(offer.cashback_usdt);
     var netEl = $("ev-net");
     netEl.textContent = signed(offer.net_usdt);
