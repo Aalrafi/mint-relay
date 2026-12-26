@@ -320,6 +320,8 @@ input.txt:focus{border-color:#6d5cff}
            placeholder="• • • • • •" autocomplete="one-time-code">
     <div style="height:12px"></div>
     <button class="btn" id="btn-auth">Login করো</button>
+    <p id="auth-error" style="color:var(--red);font-size:13px;min-height:18px;margin:8px 0 0"></p>
+    <p style="color:var(--muted);font-size:11px;margin:2px 0 0">v2026-12-26c</p>
     <div style="height:10px"></div>
     <button class="btn ghost" id="btn-retry" style="display:none">↻ আবার চেষ্টা করো</button>
   </div>
@@ -601,13 +603,16 @@ $("btn-auth").addEventListener("click", function(){
   var code = $("auth-code").value.trim();
   if (!/^\d{6}$/.test(code)) { toast("6 অক্ষরের code দাও"); return; }
   var btn = $("btn-auth");
+  $("auth-error").textContent = "";
   btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Login হচ্ছে…';
   api("/api/auth", {body: {code: code}}).then(function(d){
     TOKEN = d.token; localStorage.setItem("mr_token", TOKEN);
     toast("✅ Login হয়ে গেছে");
     return loadState();
-  }).catch(function(e){ toast("⚠️ " + e.message); })
-    .finally(function(){ btn.disabled = false; btn.textContent = "Login করো"; });
+  }).catch(function(e){
+    $("auth-error").textContent = "⚠️ " + e.message;
+    toast("⚠️ " + e.message);
+  }).finally(function(){ btn.disabled = false; btn.textContent = "Login করো"; });
 });
 $("btn-retry").addEventListener("click", function(){ loadState().catch(function(){}); });
 $("refresh").addEventListener("click", function(){
