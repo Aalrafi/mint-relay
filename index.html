@@ -253,6 +253,7 @@ input.txt:focus{border-color:#6d5cff}
   </div>
   <button class="btn ghost" id="btn-sweep" style="margin-bottom:4px">
     🏠 Sweep BNB → #1</button>
+  <input class="txt" id="wallet-search" placeholder="🔍 Search nickname / .ai / 0x address" autocomplete="off" style="margin:10px 0 2px">
   <div class="chips" id="wallet-filters">
     <button class="chip on" data-f="all">All</button>
     <button class="chip" data-f="ready">Ready</button>
@@ -261,6 +262,8 @@ input.txt:focus{border-color:#6d5cff}
     <button class="chip" data-f="expired">Expired</button>
   </div>
   <div id="wallet-list"></div>
+  <div class="card"><div class="label" style="margin-bottom:6px">🧹 Leftover Scan (read-only)</div>
+  <div id="leftover-list"><div class="kv"><span>Wallet connect হলে scan দেখাবে</span><b>—</b></div></div></div>
 </section>
 
 <!-- ================= WITHDRAW ================= -->
@@ -270,6 +273,8 @@ input.txt:focus{border-color:#6d5cff}
     <div class="balance" id="wd-bal">$0.00 <small>USDT · BEP20</small></div>
     <div class="kv"><span>Total Earned (gross)</span><b id="wd-earned">$0.00</b></div>
     <div class="kv"><span>Total Withdrawn</span><b id="wd-withdrawn">$0.00</b></div>
+    <div class="kv"><span>Completed Orders</span><b id="wd-completed">0</b></div>
+    <div class="kv"><span>Pending Approval</span><b id="wd-pending">$0.00 (0)</b></div>
     <div class="kv"><span>Payout Wallet</span><b id="wd-payout">সেট করা নাই</b></div>
   </div>
   <div class="card">
@@ -323,7 +328,7 @@ input.txt:focus{border-color:#6d5cff}
     <div style="height:12px"></div>
     <button class="btn" id="btn-auth">Login করো</button>
     <p id="auth-error" style="color:var(--red);font-size:13px;min-height:18px;margin:8px 0 0"></p>
-    <p style="color:var(--muted);font-size:11px;margin:2px 0 0">v2026-12-26e</p>
+    <p style="color:var(--muted);font-size:11px;margin:2px 0 0">v2026-12-26f</p>
     <div style="height:10px"></div>
     <button class="btn ghost" id="btn-retry" style="display:none">↻ আবার চেষ্টা করো</button>
   </div>
@@ -392,6 +397,7 @@ if (location.search) {
 var TOKEN = localStorage.getItem("mr_token") || "";
 var S = null;               // last /api/state
 var walletFilter = "all";
+var walletSearch = "";
 var connectPoll = null;
 
 function hexBytes(hex){
@@ -718,6 +724,8 @@ function render(){
   $("wd-earned").textContent = money(t.gross_usdt);
   $("wd-withdrawn").textContent = money(t.withdrawn_usdt);
   $("wd-payout").textContent = S.payout_masked;
+  $("wd-completed").textContent = t.completed_orders || 0;
+  $("wd-pending").textContent = money(t.pending_usdt) + " (" + (t.pending_orders || 0) + ")";
 
   /* history */
   var e7 = S.earnings["7day"];
@@ -761,7 +769,9 @@ function render(){
 function renderWallets(){
   var wallets = (S && S.wallets) || [];
   var cost = S && S.offer ? Number(S.offer.mint_cost10_bnb || 0) : 0;
+  var q = walletSearch.trim().toLowerCase();
   var shown = wallets.filter(function(w){
+    if (q && ((w.nickname||"")+" "+(w.agent_id||"")+" "+(w.name||"")+" "+(w.address||"")).toLowerCase().indexOf(q) < 0) return false;
     if (walletFilter === "ready")
       return w.connected && w.session_state !== "expired" &&
              (!cost || Number(w.balance_bnb || 0) >= cost);
@@ -789,18 +799,55 @@ function renderWallets(){
   }
   $("wallet-list").innerHTML = shown.map(function(w, i){
     var dev = w.dev_mode ? "Developer Mode ON ✅" : "Developer Mode OFF ⚠️";
+    var title = w.nickname ? esc(w.nickname) + " (" + esc(w.agent_id || w.name) + ")" : esc(w.agent_id || w.name);
     return '<div class="wallet"><div class="top"><span class="nm">#' + (i + 1) +
-      " " + esc(w.agent_id || w.name) + '</span>' +
+      " " + title + (w.is_main ? ' <span class="badge go">#1 Main</span>' : "") + '</span>' +
       (w.slot ? '<button class="rm" onclick="removeWallet(\'' + esc(w.slot) +
         "','" + esc(w.agent_id || w.name) + '\')">🗑 Remove</button>' : "") +
       '</div><div class="mini" style="margin-top:7px;line-height:1.7">' +
       esc(w.address_masked) + " · মালিক: " + esc(w.owner) + "<br>" +
       "<b>" + Number(w.balance_bnb || 0).toFixed(6) + " BNB</b> (≈" +
-      money(w.balance_usd) + ")<br>" + esc(w.session_text) + " · " + dev +
+      money(w.balance_usd) + ") · " + Number(w.balance_usdt || 0).toFixed(2) + " USDT<br>" +
+      esc(w.session_text) + " · " + dev + "</div>" +
+      '<div class="chips" style="margin-top:8px">' +
+      (w.address ? '<button class="chip" onclick="copyAddr(\'' + esc(w.address) + '\')">📋 Copy Address</button>' : "") +
+      (w.slot ? '<button class="chip" onclick="editNickname(\'' + esc(w.slot) + "','" + esc(w.nickname || "") + '\')">✏️ Nickname</button>' : "") +
+      (w.slot && !w.is_main ? '<button class="chip" onclick="setMain(\'' + esc(w.slot) + '\')">🏠 Set #1 Main</button>' : "") +
       "</div></div>";
   }).join("");
+  var lo = wallets.map(function(w){
+    var l = w.leftover || {};
+    return '<div class="kv"><span>' + esc(w.nickname || w.agent_id || w.name) +
+      (l.needs_sweep ? " · sweep করা যায়" : "") + (l.low_gas ? " · low gas ⚠️" : "") +
+      '</span><b>' + Number(l.bnb || 0).toFixed(6) + " BNB · " +
+      Number(l.usdt || 0).toFixed(2) + " USDT</b></div>";
+  }).join("");
+  $("leftover-list").innerHTML = lo || '<div class="kv"><span>Wallet নাই</span><b>—</b></div>';
 }
 
+function copyAddr(addr){
+  function done(){ toast("📋 Address copy হলো"); }
+  if (navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(addr).then(done).catch(function(){ toast(addr); });
+  else toast(addr);
+}
+function editNickname(slot, cur){
+  openSheet("<h3>✏️ Nickname</h3>" +
+    '<input class="txt" id="nick-in" maxlength="40" placeholder="Nickname (খালি রাখলে মুছে যাবে)">' +
+    '<div style="height:10px"></div><button class="btn" id="nick-save">Save</button>' +
+    '<button class="btn ghost" onclick="closeSheet()">বাতিল</button>');
+  $("nick-in").value = cur || "";
+  $("nick-save").addEventListener("click", function(){
+    api("/api/wallet/nickname", {body: {slot: slot, nickname: $("nick-in").value.trim()}})
+      .then(function(d){ toast(d.message); closeSheet(); return loadState(); })
+      .catch(function(e){ toast("⚠️ " + e.message); });
+  });
+}
+function setMain(slot){
+  api("/api/wallet/main", {body: {slot: slot}})
+    .then(function(d){ toast(d.message); return loadState(); })
+    .catch(function(e){ toast("⚠️ " + e.message); });
+}
 /* ---- sheet ---- */
 function openSheet(html){
   $("sheet-body").innerHTML = html;
@@ -1023,7 +1070,7 @@ function openRelay(){
       '<button class="btn ghost" onclick="closeSheet()">বন্ধ করো</button>');
   });
 }
-function openAmount(kind, title){
+function openAmount(kind, title, asset){
   var chips = [25, 50, 75, 100].map(function(p){
     return '<button class="chip" data-pct="' + p + '">' + p +
       (p === 100 ? "% MAX" : "%") + "</button>";
@@ -1042,7 +1089,7 @@ function openAmount(kind, title){
       $("amt-result").innerHTML =
         '<p class="note"><span class="spin"></span> হিসাব হচ্ছে…</p>';
       api("/api/" + kind + "/preview",
-          {body: {pct: Number(c.dataset.pct)}}).then(function(d){
+          {body: {pct: Number(c.dataset.pct), asset: asset || "BNB"}}).then(function(d){
         $("amt-result").innerHTML =
           '<div class="okbox">' + esc(d.detail) + "</div>" +
           blockedHtml(d.blocked);
@@ -1058,7 +1105,14 @@ $("btn-connect").addEventListener("click", openConnect);
 $("btn-relay-top").addEventListener("click", openRelay);
 $("relay-btn").addEventListener("click", openRelay);
 $("btn-transfer").addEventListener("click", function(){
-  openAmount("transfer", "🔁 Transfer BNB/USDT"); });
+  openSheet("<h3>🔁 Transfer — কোনটা পাঠাবে?</h3>" +
+    '<button class="btn" id="tr-bnb">🟡 BNB</button><div style="height:8px"></div>' +
+    '<button class="btn green" id="tr-usdt">💵 USDT</button>' +
+    '<p class="note">শুধু নিজের connected wallet-গুলোর মধ্যে। Live execution এখনো বন্ধ — preview দেখাবে।</p>' +
+    '<button class="btn ghost" onclick="closeSheet()">বাতিল</button>');
+  $("tr-bnb").addEventListener("click", function(){ openAmount("transfer", "🔁 Transfer BNB", "BNB"); });
+  $("tr-usdt").addEventListener("click", function(){ openAmount("transfer", "🔁 Transfer USDT", "USDT"); });
+});
 $("btn-sweep").addEventListener("click", function(){
   openAmount("sweep", "🏠 Sweep BNB → #1"); });
 $("btn-wd-top").addEventListener("click", function(){ switchTab("withdraw"); });
@@ -1102,9 +1156,15 @@ $("btn-withdraw").addEventListener("click", function(){
     $("wd-result").innerHTML = blockedHtml([e.message]);
   }).finally(function(){ unbusy(btn); });
 });
+$("wallet-search").addEventListener("input", function(e){
+  walletSearch = e.target.value; renderWallets();
+});
 document.querySelectorAll("#wallet-filters .chip").forEach(function(c){
   c.addEventListener("click", function(){
-    document.querySelectorAll("#wallet-filters .chip").forEach(function(x){
+    $("wallet-search").addEventListener("input", function(e){
+  walletSearch = e.target.value; renderWallets();
+});
+document.querySelectorAll("#wallet-filters .chip").forEach(function(x){
       x.classList.remove("on"); });
     c.classList.add("on");
     walletFilter = c.dataset.f;
