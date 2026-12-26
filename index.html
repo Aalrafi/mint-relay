@@ -475,7 +475,7 @@ function relayConnect(){
     });
     var done = false;
     mqttClient.on("connect", function(){
-      mqttClient.subscribe("mintrelay/" + RELAY_TOPIC + "/res", {qos: 1},
+      mqttClient.subscribe("mintrelay/" + RELAY_TOPIC + "/res", {qos: 0},
         function(err){
           if (!done) { done = true; err ? reject(err) : resolve(); }
         });
@@ -514,7 +514,14 @@ function relayApi(path, opts){
         e.status = 0; reject(e);
       }, 60000);
       pendingReq[id] = {resolve: resolve, timer: timer, nonce: nonce};
-      mqttClient.publish("mintrelay/" + RELAY_TOPIC + "/req", env, {qos: 1});
+      mqttClient.publish("mintrelay/" + RELAY_TOPIC + "/req", env, {qos: 0});
+      [4000, 10000, 20000, 35000].forEach(function(delay){
+        setTimeout(function(){
+          if (pendingReq[id] && mqttClient && mqttClient.connected)
+            mqttClient.publish("mintrelay/" + RELAY_TOPIC + "/req", env,
+                               {qos: 0});
+        }, delay);
+      });
     });
   }).then(function(msg){
     var d = msg.data || {};
