@@ -192,7 +192,7 @@ input.txt:focus{border-color:#6d5cff}
 
   <div class="card" id="event-card">
     <div class="event-head">
-      <span class="label" style="letter-spacing:1.6px">🔴 Live Event</span>
+      <span class="label" style="letter-spacing:1.6px" id="ev-title">🔴 Live Event</span>
       <span class="badge live-b" id="ev-status">LIVE</span>
       <span class="badge skip" id="ev-verdict" style="margin-left:auto">SKIP</span>
     </div>
@@ -321,7 +321,7 @@ input.txt:focus{border-color:#6d5cff}
     <div style="height:12px"></div>
     <button class="btn" id="btn-auth">Login করো</button>
     <p id="auth-error" style="color:var(--red);font-size:13px;min-height:18px;margin:8px 0 0"></p>
-    <p style="color:var(--muted);font-size:11px;margin:2px 0 0">v2026-12-26c</p>
+    <p style="color:var(--muted);font-size:11px;margin:2px 0 0">v2026-12-26d</p>
     <div style="height:10px"></div>
     <button class="btn ghost" id="btn-retry" style="display:none">↻ আবার চেষ্টা করো</button>
   </div>
@@ -620,6 +620,12 @@ $("refresh").addEventListener("click", function(){
   loadState().then(function(){ toast("↻ Update হয়ে গেছে"); }).catch(function(){});
 });
 
+function fmtRemain(sec){
+  sec = Number(sec || 0);
+  if (!sec) return "";
+  var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60);
+  return h ? h + "h" + m + "m left" : m + "m left";
+}
 /* ---- render ---- */
 function render(){
   if (!S) return;
@@ -637,10 +643,17 @@ function render(){
 
   if (offer) {
     var paused = offer.sale_paused || offer.pool_stopped || offer.orders_closed;
+    var ended = offer.ended || offer.phase === "ended";
     $("ev-name").textContent = offer.name || offer.slug;
+    $("ev-title").textContent = ended ? "⚫ Ended"
+      : paused ? "⏳ Upcoming / Paused" : "🔴 Live Event";
     var st = $("ev-status");
-    st.textContent = paused ? "PAUSED" : "LIVE";
-    st.className = "badge " + (paused ? "paused" : "live-b");
+    st.textContent = ended
+      ? (offer.claim_window_active
+          ? "ENDED · CLAIM " + fmtRemain(offer.claim_window_remain_sec)
+          : "ENDED")
+      : paused ? "PAUSED" : "LIVE";
+    st.className = "badge " + (ended || paused ? "paused" : "live-b");
     var vd = $("ev-verdict");
     vd.textContent = offer.verdict;
     vd.className = "badge " + (offer.verdict === "GO" ? "go"
@@ -668,8 +681,13 @@ function render(){
   $("other-events").style.display = others.length ? "" : "none";
   $("other-list").innerHTML = others.map(function(p){
     var paused = p.sale_paused || p.pool_stopped || p.orders_closed;
+    var ended = p.ended || p.phase === "ended";
+    var phaseTxt = ended
+      ? " · ENDED" + (p.claim_window_active
+          ? " · claim " + fmtRemain(p.claim_window_remain_sec) : "")
+      : paused ? " · paused" : " · live";
     return '<div class="kv"><span>' + esc(p.name) +
-      (paused ? " · paused" : " · live") + " · " + esc(p.verdict) +
+      phaseTxt + " · " + esc(p.verdict) +
       '</span><b class="' + (p.net_usdt >= 0 ? "pos" : "neg") + '">net ' +
       signed(p.net_usdt) + "</b></div>";
   }).join("");
