@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mint Relay</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg:#0b0e1a; --bg2:#12172e; --card:rgba(255,255,255,.055);
+  --card2:rgba(255,255,255,.085); --line:rgba(255,255,255,.09);
+  --text:#f4f6ff; --muted:#9aa3c7; --green:#2ee6a8; --red:#ff5d73;
+  --amber:#ffb648; --grad:linear-gradient(135deg,#6d5cff,#00c2ff);
+  --grad2:linear-gradient(135deg,#00c2ff,#2ee6a8);
+  --radius:20px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;
+  background:
+    radial-gradient(600px 340px at 85% -60px,rgba(109,92,255,.38),transparent 65%),
+    radial-gradient(520px 300px at -10% 22%,rgba(0,194,255,.22),transparent 65%),
+    linear-gradient(180deg,var(--bg2),var(--bg) 340px);
+  color:var(--text); min-height:100vh;
+  padding:14px 14px calc(92px + env(safe-area-inset-bottom));
+}
+.wrap{max-width:520px;margin:0 auto}
+header{display:flex;align-items:center;gap:11px;padding:4px 2px 14px}
+.logo{width:44px;height:44px;border-radius:14px;background:var(--grad);
+  display:flex;align-items:center;justify-content:center;font-size:23px;
+  box-shadow:0 8px 22px rgba(109,92,255,.45)}
+header h1{font-size:20px;margin:0;letter-spacing:.2px}
+header .sub{font-size:12px;color:var(--muted);margin-top:1px}
+.live{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11px;
+  font-weight:800;letter-spacing:1.2px;color:var(--green);
+  border:1px solid rgba(46,230,168,.4);background:rgba(46,230,168,.1);
+  padding:6px 10px;border-radius:999px}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--green);
+  animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.iconbtn{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card);color:var(--text);font-size:17px;cursor:pointer}
+.iconbtn:active{transform:scale(.94)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:17px;margin-bottom:13px;backdrop-filter:blur(8px)}
+.label{font-size:11px;font-weight:700;letter-spacing:1.4px;color:var(--muted);
+  text-transform:uppercase}
+.balance{font-size:40px;font-weight:800;margin:6px 0 2px;letter-spacing:-.5px}
+.balance small{font-size:16px;color:var(--muted);font-weight:600}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.mini{font-size:12.5px;color:var(--muted)}
+.mini b{color:var(--text)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+  border:0;border-radius:16px;padding:15px 12px;font-size:15.5px;font-weight:800;
+  color:#fff;background:var(--grad);cursor:pointer;
+  box-shadow:0 10px 24px rgba(80,110,255,.35)}
+.btn:active{transform:scale(.98)}
+.btn.green{background:var(--grad2);box-shadow:0 10px 24px rgba(0,194,160,.3)}
+.btn.ghost{background:var(--card2);border:1px solid var(--line);color:var(--text);
+  box-shadow:none}
+.btn[disabled]{opacity:.45;box-shadow:none;cursor:not-allowed}
+.btn small{display:block;font-size:11.5px;font-weight:600;opacity:.85}
+.event-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.event-head .name{font-size:19px;font-weight:800}
+.badge{font-size:10.5px;font-weight:800;letter-spacing:1px;padding:4px 9px;
+  border-radius:999px}
+.badge.live-b{background:rgba(46,230,168,.14);color:var(--green);
+  border:1px solid rgba(46,230,168,.4)}
+.badge.skip{background:rgba(255,93,115,.14);color:var(--red);
+  border:1px solid rgba(255,93,115,.45)}
+.badge.go{background:rgba(46,230,168,.14);color:var(--green);
+  border:1px solid rgba(46,230,168,.45)}
+.badge.paused{background:rgba(255,182,72,.13);color:var(--amber);
+  border:1px solid rgba(255,182,72,.4)}
+.flow{font-size:12.5px;color:var(--muted);margin:-4px 0 13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:13px}
+.stat{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:15px;
+  padding:12px}
+.stat .v{font-size:16.5px;font-weight:800;margin-top:4px}
+.stat .v small{font-size:11.5px;color:var(--muted);font-weight:600}
+.pos{color:var(--green)} .neg{color:var(--red)}
+.bar{height:9px;border-radius:99px;background:rgba(255,255,255,.09);
+  overflow:hidden;margin:8px 0 6px}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--grad2);
+  transition:width .6s ease}
+.note{font-size:12.5px;color:var(--muted);line-height:1.55}
+.note.warn{color:var(--amber)}
+h2.sec{font-size:15px;margin:18px 2px 10px}
+.ov{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ov .stat .v{font-size:17px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;
+  padding:8px 12px calc(10px + env(safe-area-inset-bottom));
+  background:rgba(10,13,26,.86);backdrop-filter:blur(14px);
+  border-top:1px solid var(--line)}
+.tabs .in{max-width:520px;margin:0 auto;display:flex;gap:4px}
+.tab{flex:1;background:none;border:0;color:var(--muted);font-size:11px;
+  font-weight:700;padding:7px 2px;border-radius:13px;cursor:pointer}
+.tab .ic{display:block;font-size:20px;margin-bottom:2px}
+.tab.on{color:#fff;background:rgba(109,92,255,.22)}
+.page{display:none}.page.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1}}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--muted);
+  font-size:12.5px;font-weight:700;padding:8px 14px;border-radius:999px;cursor:pointer}
+.chip.on{background:var(--grad);color:#fff;border-color:transparent}
+.empty{text-align:center;padding:30px 16px}
+.empty .big{font-size:42px;margin-bottom:8px}
+.empty p{color:var(--muted);font-size:13.5px;line-height:1.6;margin:6px 0 16px}
+input.amt{width:100%;background:rgba(0,0,0,.25);border:1px solid var(--line);
+  border-radius:15px;color:var(--text);font-size:22px;font-weight:800;
+  padding:15px;outline:none;text-align:center}
+input.amt:focus{border-color:#6d5cff}
+.kv{display:flex;justify-content:space-between;font-size:13.5px;padding:9px 0;
+  border-bottom:1px solid var(--line)}
+.kv:last-child{border-bottom:0}
+.kv span{color:var(--muted)} .kv b{font-weight:700}
+.src{font-size:11px;color:var(--muted);text-align:center;margin-top:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="logo">⚡</div>
+  <div>
+    <h1>Mint Relay</h1>
+    <div class="sub">তোমার নিজের relay bot</div>
+  </div>
+  <div class="live"><i></i>LIVE</div>
+  <button class="iconbtn" id="refresh" title="Refresh">↻</button>
+</header>
+
+<!-- ================= HOME ================= -->
+<section class="page on" id="page-home">
+  <div class="card">
+    <div class="label">Available Balance</div>
+    <div class="balance">$0.00 <small>USDT</small></div>
+    <div class="mini">Today <b>$0.00</b> · BNB <b id="bnb-price">—</b></div>
+  </div>
+
+  <div class="row" style="margin-bottom:13px">
+    <button class="btn" data-action="relay">🚀 Smart Relay<small>0 wallets</small></button>
+    <button class="btn green" data-action="withdraw">💰 Withdraw<small>$0.00 available</small></button>
+  </div>
+
+  <div class="card" id="event-card">
+    <div class="event-head">
+      <span class="label" style="letter-spacing:1.6px">🔴 Live Event</span>
+      <span class="badge live-b" id="ev-status">LIVE</span>
+      <span class="badge skip" id="ev-verdict" style="margin-left:auto">SKIP</span>
+    </div>
+    <div class="event-head" style="margin-bottom:2px">
+      <span class="name" id="ev-name">YiBin</span>
+    </div>
+    <div class="flow">Auto Mint → Instant PancakeSwap Sell → Reward</div>
+    <div class="grid">
+      <div class="stat"><div class="label">Mint Cost</div>
+        <div class="v" id="ev-cost">—</div></div>
+      <div class="stat"><div class="label">Instant Sell</div>
+        <div class="v" id="ev-sell">—</div></div>
+      <div class="stat"><div class="label">Reward / Wallet</div>
+        <div class="v pos" id="ev-reward">—</div></div>
+      <div class="stat"><div class="label">Est. Net Profit</div>
+        <div class="v" id="ev-net">—</div></div>
+    </div>
+    <div class="mini" style="display:flex;justify-content:space-between">
+      <span>Supply minted</span><b id="ev-supply-pct">—</b>
+    </div>
+    <div class="bar"><i id="ev-bar" style="width:0%"></i></div>
+    <div class="mini" id="ev-supply">—</div>
+    <div style="height:13px"></div>
+    <button class="btn" id="relay-btn" data-action="relay" disabled>
+      🚀 1-Click Smart Relay (0 Wallets)</button>
+    <p class="note warn" id="relay-why" style="margin:11px 2px 0"></p>
+    <p class="src" id="ev-src"></p>
+  </div>
+
+  <div class="card" id="other-events" style="display:none">
+    <div class="label" style="margin-bottom:6px">Other Projects</div>
+    <div id="other-list"></div>
+  </div>
+
+  <h2 class="sec">Overview</h2>
+  <div class="ov">
+    <div class="stat"><div class="label">Available</div><div class="v">$0.00</div></div>
+    <div class="stat"><div class="label">Total Earned</div><div class="v">$0.00</div></div>
+    <div class="stat"><div class="label">Agent Wallets</div><div class="v">0/0</div></div>
+    <div class="stat"><div class="label">Activity</div><div class="v">0 mints</div></div>
+  </div>
+  <p class="note" style="margin:13px 2px 0">
+    নিয়ম: genesis বাদ → pool open-এর পর cooldown → হিসাব loss-free
+    (net ≥ $0.50) হলেই relay। Wallet connect না করা পর্যন্ত টাকা নড়বে না।</p>
+</section>
+
+<!-- ================= WALLETS ================= -->
+<section class="page" id="page-wallets">
+  <div class="card">
+    <div class="label">Total Vault Portfolio</div>
+    <div class="balance">0.0000 <small>BNB</small></div>
+    <div class="mini">≈ <b>$0.00</b> · 0 wallets connected</div>
+  </div>
+  <div class="row" style="margin-bottom:10px">
+    <button class="btn ghost" data-action="transfer">🔁 Transfer<br><small>BNB / USDT</small></button>
+    <button class="btn" data-action="connect">➕ Connect Wallet</button>
+  </div>
+  <button class="btn ghost" data-action="sweep" style="margin-bottom:4px">
+    🏠 Sweep BNB → #1</button>
+  <div class="chips" id="wallet-filters">
+    <button class="chip on">All</button><button class="chip">Ready</button>
+    <button class="chip">Has BNB</button><button class="chip">Low Gas</button>
+    <button class="chip">Expired</button>
+  </div>
+  <div class="card empty">
+    <div class="big">👛</div>
+    <b>কোনো wallet connect করা নাই</b>
+    <p>প্রতিটা Binance account-এ Developer Mode ON + session 365 দিন করে
+       তারপর connect করতে হবে। বন্ধুদের wallet হলে তাদের clear permission লাগবে।</p>
+    <button class="btn" data-action="connect">➕ Connect Wallet</button>
+  </div>
+</section>
+
+<!-- ================= WITHDRAW ================= -->
+<section class="page" id="page-withdraw">
+  <div class="card">
+    <div class="label">Available to Withdraw</div>
+    <div class="balance">$0.00 <small>USDT · BEP20</small></div>
+    <div class="kv"><span>Total Earned</span><b>$0.00</b></div>
+    <div class="kv"><span>Total Withdrawn</span><b>$0.00</b></div>
+    <div class="kv"><span>Payout Wallet</span><b>সেট করা নাই</b></div>
+  </div>
+  <div class="card">
+    <div class="label" style="margin-bottom:10px">Amount (USDT) · min $0.10</div>
+    <input class="amt" id="wd-amt" inputmode="decimal" placeholder="0.00">
+    <div class="chips" id="wd-chips">
+      <button class="chip" data-pct="25">25%</button>
+      <button class="chip" data-pct="50">50%</button>
+      <button class="chip" data-pct="75">75%</button>
+      <button class="chip" data-pct="100">100% MAX</button>
+    </div>
+    <button class="btn green" data-action="withdraw">💰 Withdraw</button>
+    <p class="note" style="margin:11px 2px 0">
+      এখন preview — balance $0.00, payout wallet সেট করা নাই।
+      আসল withdraw bot-এর ভিতর থেকে confirmation দিয়ে হবে।</p>
+  </div>
+</section>
+
+<!-- ================= HISTORY ================= -->
+<section class="page" id="page-history">
+  <div class="ov" style="margin-bottom:13px">
+    <div class="stat"><div class="label">7-Day Net</div><div class="v">$0.00</div></div>
+    <div class="stat"><div class="label">Win Rate</div><div class="v">—</div></div>
+  </div>
+  <div class="card">
+    <div class="label" style="margin-bottom:6px">Project PnL</div>
+    <div class="kv"><span>YiBin</span><b>$0.00</b></div>
+    <div class="kv"><span>IGNIS</span><b>$0.00</b></div>
+    <div class="kv"><span>Bianren</span><b>$0.00</b></div>
+  </div>
+  <div class="card empty">
+    <div class="big">📜</div>
+    <b>এখনো কোনো mint হয় নাই</b>
+    <p>Relay চালু হলে প্রতিটা order এখানে আসবে — reward, fee আর net লাভ
+       আলাদা করে, mint/sell link সহ।</p>
+  </div>
+</section>
+
+</div>
+
+<nav class="tabs"><div class="in">
+  <button class="tab on" data-page="home"><span class="ic">🏠</span>Home</button>
+  <button class="tab" data-page="wallets"><span class="ic">👛</span>Wallets</button>
+  <button class="tab" data-page="withdraw"><span class="ic">💰</span>Withdraw</button>
+  <button class="tab" data-page="history"><span class="ic">📜</span>History</button>
+</div></nav>
+
+<script>
+"use strict";
+var tg = window.Telegram && window.Telegram.WebApp;
+if (tg) {
+  tg.ready(); tg.expand();
+  try { tg.setHeaderColor("#12172e"); tg.setBackgroundColor("#0b0e1a"); } catch (e) {}
+}
+var BOT = "https://t.me/mint_relay_bot";
+var MIN_NET = 0.50, GAS_USDT = 0.05;
+
+/* Last-known snapshot (real config values, 2026-12-26 13:49 Asia/Dhaka).
+   Live fetch is tried first; this is only the labelled fallback. */
+var SNAPSHOT_AT = "2026-12-26 13:49 (Asia/Dhaka)";
+var SNAPSHOT = [
+  {slug:"yibin", name:"YiBin", paused:false, cost:0.00522, sell:0.00544,
+   reward:0.24, supply:0.01599, minted:125983, bnb:463.27},
+  {slug:"ignis", name:"IGNIS", paused:true, cost:0.10945, sell:0.10154,
+   reward:4.00, supply:0.01983, minted:63706, bnb:463.27},
+  {slug:"bianrenv2", name:"Bianren", paused:true, cost:0.06320, sell:0.06114,
+   reward:3.50, supply:0.99995, minted:73141, bnb:465.38}
+];
+
+function $(id){ return document.getElementById(id); }
+function fmtBnb(x){ return x.toFixed(5) + " BNB"; }
+function netOf(p){ return p.reward - (p.cost - p.sell) * p.bnb - GAS_USDT; }
+
+function render(projects, live) {
+  var open = projects.filter(function(p){ return !p.paused; });
+  var main = (open.length ? open : projects).slice().sort(function(a,b){
+    return netOf(b) - netOf(a); })[0];
+  var net = netOf(main);
+  var go = !main.paused && net >= MIN_NET;
+
+  $("bnb-price").textContent = "$" + main.bnb.toFixed(2);
+  $("ev-name").textContent = main.name;
+  var st = $("ev-status");
+  st.textContent = main.paused ? "PAUSED" : "LIVE";
+  st.className = "badge " + (main.paused ? "paused" : "live-b");
+  var vd = $("ev-verdict");
+  vd.textContent = go ? "GO" : "SKIP";
+  vd.className = "badge " + (go ? "go" : "skip");
+
+  $("ev-cost").innerHTML = fmtBnb(main.cost) +
+    ' <small>≈ $' + (main.cost * main.bnb).toFixed(2) + "</small>";
+  $("ev-sell").innerHTML = fmtBnb(main.sell) +
+    ' <small>≈ $' + (main.sell * main.bnb).toFixed(2) + "</small>";
+  $("ev-reward").textContent = "+$" + main.reward.toFixed(2);
+  var netEl = $("ev-net");
+  netEl.textContent = (net >= 0 ? "+$" : "-$") + Math.abs(net).toFixed(2);
+  netEl.className = "v " + (net >= 0 ? "pos" : "neg");
+  $("ev-supply-pct").textContent = (main.supply * 100).toFixed(1) + "%";
+  $("ev-bar").style.width = Math.min(100, main.supply * 100) + "%";
+  $("ev-supply").textContent = main.minted.toLocaleString() + " minted";
+
+  var btn = $("relay-btn"), why = $("relay-why");
+  if (!go) {
+    btn.disabled = true;
+    why.textContent = main.paused
+      ? "⏸ Project paused — relay বন্ধ। Pool খুললে cooldown-এর পর হিসাব দেখে চালু হবে।"
+      : "⛔ SKIP: net লাভ $" + net.toFixed(2) + " — তোমার gate $" +
+        MIN_NET.toFixed(2) + "-এর নিচে, তাই relay বন্ধ। লাভ বাড়লে নিজে থেকেই GO হবে।";
+  } else {
+    btn.disabled = false;
+    why.textContent = "✅ GO: হিসাব loss-free। তবে wallet connect করা নাই — " +
+      "আগে Wallets tab থেকে connect করতে হবে।";
+    why.className = "note";
+  }
+  $("ev-src").textContent = live
+    ? "Live হিসাব · aiwalletlumao.fun config থেকে"
+    : "শেষ জানা হিসাব · " + SNAPSHOT_AT + " · live আনতে পারিনি, bot-এ /projects দিলে live পাবে";
+
+  var others = projects.filter(function(p){ return p !== main; });
+  if (others.length) {
+    $("other-events").style.display = "";
+    $("other-list").innerHTML = others.map(function(p){
+      var n = netOf(p);
+      return '<div class="kv"><span>' + p.name +
+        (p.paused ? " · paused" : " · live") + "</span><b class=\"" +
+        (n >= 0 ? "pos" : "neg") + "\">net " +
+        (n >= 0 ? "+$" : "-$") + Math.abs(n).toFixed(2) + "</b></div>";
+    }).join("");
+  }
+}
+
+function loadLive() {
+  var slugs = ["yibin", "ignis", "bianrenv2"];
+  return Promise.all(slugs.map(function(slug){
+    return fetch("https://aiwalletlumao.fun/x/" + slug + "/api/config",
+                 {cache: "no-store"})
+      .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(d){
+        return {slug: slug, name: d.project_name || slug,
+          paused: !!(d.sale_paused || d.pool_stopped || d.orders_closed),
+          cost: d.mint_cost10_bnb, sell: d.est_sell10_bnb,
+          reward: d.unit_usdt, supply: d.supply_progress || 0,
+          minted: d.total_minted || 0, bnb: d.bnb_usdt};
+      });
+  }));
+}
+
+function refresh() {
+  loadLive().then(function(p){ render(p, true); })
+            .catch(function(){ render(SNAPSHOT, false); });
+}
+refresh();
+$("refresh").addEventListener("click", function(){
+  if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
+  refresh();
+});
+
+/* Tabs */
+document.querySelectorAll(".tab").forEach(function(t){
+  t.addEventListener("click", function(){
+    document.querySelectorAll(".tab").forEach(function(x){ x.classList.remove("on"); });
+    document.querySelectorAll(".page").forEach(function(x){ x.classList.remove("on"); });
+    t.classList.add("on");
+    $("page-" + t.dataset.page).classList.add("on");
+    window.scrollTo(0, 0);
+  });
+});
+/* Filter chips (visual until wallets connect) */
+document.querySelectorAll("#wallet-filters .chip").forEach(function(c){
+  c.addEventListener("click", function(){
+    document.querySelectorAll("#wallet-filters .chip")
+      .forEach(function(x){ x.classList.remove("on"); });
+    c.classList.add("on");
+  });
+});
+/* Withdraw % chips: balance is $0.00, so amount stays 0.00 (honest) */
+document.querySelectorAll("#wd-chips .chip").forEach(function(c){
+  c.addEventListener("click", function(){
+    document.querySelectorAll("#wd-chips .chip")
+      .forEach(function(x){ x.classList.remove("on"); });
+    c.classList.add("on");
+    $("wd-amt").value = "0.00";
+  });
+});
+/* Actions go back to the bot: gates + confirmation live there. */
+document.querySelectorAll("[data-action]").forEach(function(b){
+  b.addEventListener("click", function(){
+    if (b.disabled) return;
+    var url = BOT + "?start=" + b.dataset.action;
+    if (tg && tg.openTelegramLink) tg.openTelegramLink(url);
+    else window.location.href = url;
+  });
+});
+</script>
+</body>
+</html>
