@@ -1,14 +1,46 @@
-# Mint Relay Mini App
+# Team Ghost Agent
 
-Single-file Telegram Mini App UI for @mint_relay_bot. No fake data:
-balances/wallets/history are $0 / 0 until connect + ledger backend;
-project economics try live config fetch, else labelled snapshot.
+Telegram bot and Mini App for the operator's own Binance Agentic Wallets.
 
-## Deploy (GitHub Pages)
-GitHub integration cannot create repositories (403, verified 2026-12-26).
-Rafi creates empty **public** repo `mint-relay` under Aalrafi, then:
-1. Push `index.html` to repo root (main branch).
-2. Repo Settings → Pages → Deploy from branch `main` / root.
-3. Verify https://aalrafi.github.io/mint-relay/ returns 200.
-4. Set `"live": true` under `miniapp` in `~/workspace/mint-bot/config.json`
-   and restart bot — ✨ Open Mini App button + chat menu button appear.
+The Mini App reads YiBin on BNB Smart Chain from the sale contract published at [yibin.app/llms.txt](https://yibin.app/llms.txt):
+
+- Sale: `0xd3dd079b361Ee790134c89A72451bF8EBcf0a551`
+- Token: `0xA5ED4454479504891F49d61066D09D6ce16bdEBf`
+- Chain ID: 56
+
+Default mode is **dry-run**. The app reads live chain data and wallet eligibility, and it does not broadcast mint, sell, transfer, or withdrawal transactions.
+
+## Run
+
+```bash
+npm install
+pip install qrcode
+python3 server/app.py
+```
+
+Open `http://127.0.0.1:8787`.
+
+To run the Telegram bot, set `TELEGRAM_BOT_TOKEN` and `MINIAPP_URL` in the environment. Telegram Mini Apps need an HTTPS URL.
+
+## Wallet connect
+
+Connect uses the official `@binance/agentic-wallet` CLI:
+
+1. The app creates a sign-in QR for that wallet slot.
+2. The wallet owner scans it in the Binance App and confirms.
+3. The owner types the 6-character pairing code into this app.
+
+Only the wallet owner should scan a QR this app just created. Pairing codes are wallet credentials. This app never asks for a seed phrase or private key.
+
+Developer Mode can be turned on only in the Binance App. Live minting also needs that switch, plus `EXECUTION_MODE=live`, and an explicit confirmation in the Mini App.
+
+## What stays blocked until configured
+
+- Live USDT payouts need a funded treasury. Dry-run records a blocked withdrawal and sends nothing.
+- External USDT reward credits from the reference bot are not assumed. The ledger counts confirmed live credits only.
+- Mystery Box opening and Arena Proof Hall were not shown in the reference video, so those screens say so instead of inventing rules.
+- Profit Simulator stays locked unless the Telegram user is listed in `ADMIN_TELEGRAM_IDS`.
+
+## Previous Mini App
+
+The earlier Mint Relay page is kept at `legacy/mint-relay.html`.
