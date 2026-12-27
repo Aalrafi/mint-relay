@@ -77,6 +77,7 @@ def wallet_view(row, offer):
         "skip": None,
         "dev_mode": None,
         "chain_error": None,
+        "leftover": {"bnb": 0.0, "usdt": 0.0, "low_gas": False, "needs_sweep": False},
     }
     if not row["address"]:
         view["skip"] = "Wallet is not signed in"
@@ -98,6 +99,12 @@ def wallet_view(row, offer):
         "agent": state["agent"],
         "handle": state["handle"] or view["handle"],
         "yibin": state["yibin"],
+        "leftover": {
+            "bnb": state["bnb"],
+            "usdt": state["usdt"],
+            "low_gas": state["bnb"] < max(offer.get("mint_bnb") or 0, 0.00003),
+            "needs_sweep": (not row["is_main"]) and state["bnb"] > 0.00003,
+        },
     })
     quote = offer.get("mint_bnb") or 0
     view["low_gas"] = state["bnb"] < max(quote, 0.00003)

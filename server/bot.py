@@ -27,7 +27,7 @@ def dashboard(user):
     names = connected[0]["handle"] if connected else "none"
     extra = " + %s more" % (len(connected) - 1) if len(connected) > 1 else ""
     text = (
-        "Team Ghost Agent Bot\n"
+        "Mint Relay · Team Ghost\n"
         "Offer: YiBin\n"
         "Wallets: %s/%s Connected\n"
         "(%s%s)\n"
@@ -37,7 +37,7 @@ def dashboard(user):
     ) % (len(connected), len(wallets), names, extra, payout_txt, engine.mode())
     keyboard = {
         "inline_keyboard": [
-            [{"text": "Open Liquid Mini App", "web_app": {"url": MINIAPP_URL}}],
+            [{"text": "Open Mini App", "web_app": {"url": MINIAPP_URL}}],
             [{"text": "1-Click Relay ALL (%s Wallets)" % len(connected), "callback_data": "relay"}],
             [
                 {"text": "Run Offer (Main)", "callback_data": "main"},
@@ -55,6 +55,7 @@ def dashboard(user):
                 {"text": "Transfer BNB/USDT", "callback_data": "transfer"},
                 {"text": "Sweep BNB -> #1", "callback_data": "sweep"},
             ],
+            [{"text": "Emergency Stop", "callback_data": "stop"}],
         ]
     }
     return text, keyboard
@@ -153,6 +154,11 @@ def callback_view(user, data):
             "Open the Mini App to preview a transfer. Live send stays off in dry-run.",
             back,
         )
+    if data == "stop":
+        engine.request_stop()
+        db.save_settings(user["id"], {"snipe_armed": False})
+        db.meta_set("stopped:%s" % user["id"], "1")
+        return "Emergency stop is on. Auto-snipe is disarmed. Open the Mini App to resume.", back
     if data in ("relay", "main", "sweep"):
         return (
             "This action opens a confirmation in the Mini App.\n"
