@@ -43,10 +43,16 @@ function toast(msg) {
   el.classList.add("on");
   setTimeout(() => el.classList.remove("on"), 3200);
 }
+function apiUrl(path) {
+  const clean = path.replace(/^\//, "");
+  const dir = location.pathname.endsWith("/") ? location.pathname : location.pathname.replace(/[^/]+$/, "");
+  const prefix = dir.includes("/web/") ? dir.replace(/web\/$/, "") : dir;
+  return prefix + clean;
+}
 async function api(path, body) {
   const headers = { "Content-Type": "application/json" };
   if (tg && tg.initData) headers["X-Telegram-Init-Data"] = tg.initData;
-  const res = await fetch(path, {
+  const res = await fetch(apiUrl(path), {
     method: body ? "POST" : "GET",
     headers,
     body: body ? JSON.stringify(body) : undefined,
@@ -140,6 +146,7 @@ function homeView() {
         <button class="btn ghost" id="sell">🔥 Sell</button>
       </div>
       <div id="job"></div>
+      <button class="btn ${S.stopped ? "green" : "red"}" id="estop">${S.stopped ? "Resume" : "Emergency Stop"}</button>
     </div>
     <div class="row">
       <button class="card" id="mystery" style="text-align:left"><b>🎁 Mystery Box</b><div class="muted">Opening rules were not shown in the reference.</div></button>
@@ -183,7 +190,13 @@ function walletsView() {
         <button class="btn ghost" data-mint="${w.id}">🔨 Mint</button>
         <button class="btn ghost" data-manage="${w.id}">Manage</button>
       </div>
-    </div>`).join("") || `<div class="card"><p class="note">No wallet matches this filter.</p></div>`}`;
+    </div>`).join("") || `<div class="card"><p class="note">No wallet matches this filter.</p></div>`}
+    <div class="card"><div class="muted">Leftover scan</div>
+      ${(S.wallets || []).map(w => {
+        const l = w.leftover || {};
+        return `<div class="kv"><span>${esc(w.handle)}${l.needs_sweep ? " · sweep" : ""}${l.low_gas ? " · low gas" : ""}</span><b>${Number(l.bnb || 0).toFixed(6)} BNB · ${Number(l.usdt || 0).toFixed(2)} USDT</b></div>`;
+      }).join("") || `<div class="kv"><span>Connect a wallet to scan leftovers</span><b>—</b></div>`}
+    </div>`;
 }
 
 function payoutsView() {
@@ -256,6 +269,11 @@ function bind() {
   on("rush", openRush);
   on("mint1", () => confirmRun("main"));
   on("sell", () => confirmRun("sell"));
+  on("estop", async () => {
+    const d = await api(S.stopped ? "/api/resume" : "/api/stop", {});
+    toast(d.message);
+    load();
+  });
   on("mystery", async () => { const d = await api("/api/mystery", {}); openSheet(`<h3>Mystery Box</h3><p class="note">${esc(d.message)}</p>`); });
   on("fleet", () => { page = "wallets"; renderTabs(); render(); });
   on("manage-link", () => { page = "wallets"; renderTabs(); render(); });
@@ -526,5 +544,8 @@ $("currency").onclick = async () => {
 };
 
 load().catch(err => {
-  $("view").innerHTML = `<div class="card"><p class="warn">${esc(err.message)}</p></div>`;
+  $("sync").querySelector("span").textContent = "Offline";
+  $("view").innerHTML = `<div class="card"><p class="warn">${esc(err.message)}</p>
+    <p class="note">This Mini App needs the Mint Relay server. GitHub Pages can show the screen, but balances and relay need the bot server.</p>
+    <p class="note"><a href="legacy/mint-relay.html">Open the previous Mint Relay page</a></p></div>`;
 });

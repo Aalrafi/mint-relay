@@ -1,4 +1,6 @@
-# Team Ghost Agent
+# Mint Relay
+
+One Telegram bot and Mini App. This repo combines the earlier Mint Relay operator app with the Team Ghost Agent screens.
 
 Telegram bot and Mini App for the operator's own Binance Agentic Wallets.
 
@@ -41,6 +43,8 @@ Developer Mode can be turned on only in the Binance App. Live minting also needs
 - Mystery Box opening and Arena Proof Hall were not shown in the reference video, so those screens say so instead of inventing rules.
 - Profit Simulator stays locked unless the Telegram user is listed in `ADMIN_TELEGRAM_IDS`.
 
-## Previous Mini App
+## GitHub Pages
 
-The earlier Mint Relay page is kept at `legacy/mint-relay.html`.
+`index.html` at the repo root is the Mini App shell. Pages can show the screen. Live balances, wallet connect, and relay need `python3 server/app.py` or the Telegram bot server, because Pages cannot run that backend.
+
+The previous Mint Relay page remains at `legacy/mint-relay.html` for the old bot link. The merged app is the home page.

@@ -150,7 +150,8 @@ def state_payload(user, telegram_ok):
         "quotes": history_quotes,
         "pulse": pulse,
         "job": engine.job_state(user["id"]),
-        "stopped": engine.stopped(),
+        "stopped": engine.stopped() or db.meta_get("stopped:%s" % user["id"]) == "1",
+        "product": "Mint Relay",
         "baw_installed": baw.available(),
         "reward_note": "External USDT reward credits are not configured. Balances below count only confirmed live credits.",
     }
@@ -186,9 +187,11 @@ class Handler(BaseHTTPRequestHandler):
         rel = parsed.path.lstrip("/") or "index.html"
         if ".." in rel or rel.startswith("/"):
             return self._send(400, {"ok": False, "error": "Bad path"})
-        path = os.path.join(WEB, rel)
-        if not os.path.isfile(path):
-            path = os.path.join(WEB, "index.html")
+        candidates = [
+            os.path.join(WEB, rel),
+            os.path.join(ROOT, rel),
+        ]
+        path = next((item for item in candidates if os.path.isfile(item)), os.path.join(WEB, "index.html"))
         ext = os.path.splitext(path)[1]
         types = {".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml"}
         with open(path, "rb") as fh:
@@ -239,7 +242,37 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/stop" and method == "POST":
                 engine.request_stop()
                 db.save_settings(user["id"], {"snipe_armed": False})
+                db.meta_set("stopped:%s" % user["id"], "1")
                 return self._send(200, {"ok": True, "message": "Stop requested. Auto-snipe disarmed."})
+            if path == "/api/resume" and method == "POST":
+                engine.clear_stop()
+                db.meta_set("stopped:%s" % user["id"], "0")
+                return self._send(200, {"ok": True, "message": "Emergency stop cleared."})
+            if path == "/api/relay/preview" and method == "POST":
+                return self._send(200, start_run(user, {"kind": "relay", "confirm": False}))
+            if path == "/api/relay/confirm" and method == "POST":
+                if db.meta_get("stopped:%s" % user["id"]) == "1" or engine.stopped():
+                    raise ValueError("Emergency stop is on")
+                return self._send(200, start_run(user, {"kind": "relay", "confirm": True}))
+            if path == "/api/withdraw/preview" and method == "POST":
+                amount = float(body.get("amount") or 0)
+                payload = state_payload(user, telegram_ok)
+                blocked = []
+                if amount and amount < MIN_WITHDRAW:
+                    blocked.append("Minimum withdrawal is $0.10")
+                if amount and amount > payload["balance_usdt"] + 1e-9:
+                    blocked.append("Amount is above the available balance")
+                if not payload["payout"]:
+                    blocked.append("Set a payout wallet first")
+                if engine.mode() != "live":
+                    blocked.append("Dry-run cannot send USDT")
+                return self._send(200, {
+                    "ok": True,
+                    "detail": "Available %s. Mode %s." % (payload["balance_usdt"], engine.mode()),
+                    "blocked": blocked,
+                })
+            if path == "/api/sweep/preview" and method == "POST":
+                return self._send(200, transfer_preview(user, {"asset": "BNB"}))
             if path == "/api/snipe" and method == "POST":
                 return self._send(200, set_snipe(user, body))
             if path == "/api/payout" and method == "POST":
@@ -382,6 +415,8 @@ def cancel_connect(user):
 
 
 def start_run(user, body):
+    if db.meta_get("stopped:%s" % user["id"]) == "1" or engine.stopped():
+        raise ValueError("Emergency stop is on")
     if not body.get("confirm"):
         flight = engine.preflight(user["id"])
         return {

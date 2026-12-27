@@ -8,7 +8,7 @@ DATA = os.path.join(ROOT, "data")
 DB_PATH = os.path.join(DATA, "ghost.db")
 
 DEFAULT_SETTINGS = {
-    "lang": "en",
+    "lang": "bn",
     "theme": "dark",
     "currency": "USD",
     "offer_live": True,
