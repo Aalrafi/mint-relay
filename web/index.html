@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Team Ghost Agent</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="brand">Team Ghost</div>
+        <div class="sync" id="sync"><i></i><span>Syncing...</span></div>
+      </div>
+      <div class="head-actions">
+        <button class="pill" id="currency">$ USD</button>
+        <button class="icon" id="theme" title="Theme">☀️</button>
+        <button class="icon" id="settings" title="Settings">⚙️</button>
+      </div>
+    </header>
+    <div id="banner" class="banner" hidden></div>
+    <main id="view"></main>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="overlay" id="overlay" hidden>
+    <div class="sheet">
+      <button class="x" id="sheet-x">✕</button>
+      <div id="sheet"></div>
+    </div>
+  </div>
+  <div id="toast"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
